@@ -18,8 +18,19 @@ if (!types.length) types = ALL_TYPES.slice();
 const best = store.get('n1q_best', {});              // setId -> % cao nhất (kiểm tra)
 const known = new Set(store.get('n1q_known', []));   // id từ đã trả lời đúng
 const wrongIds = new Set(store.get('n1q_wrong', [])); // id từ hay sai
+const doneIds = new Set(store.get('n1q_done', [...known, ...wrongIds])); // id từ đã làm (ít nhất 1 lần)
 function saveProgress() {
   store.set('n1q_best', best); store.set('n1q_known', [...known]); store.set('n1q_wrong', [...wrongIds]);
+  store.set('n1q_done', [...doneIds]);
+}
+
+// Thanh tiến độ 2 lớp: % đã làm (nền nhạt) + % đúng (xanh)
+function progressHtml(total, done, right) {
+  const pd = total ? Math.round(done / total * 100) : 0;
+  const pr = total ? Math.round(right / total * 100) : 0;
+  return `
+      <div class="stat2"><span>Đã làm <b>${pd}%</b></span><span class="ok">Đúng <b>${pr}%</b></span></div>
+      <div class="bar bar2"><i class="d" style="width:${pd}%"></i><i class="r" style="width:${pr}%"></i></div>`;
 }
 
 let S = null;          // phiên chơi hiện tại
@@ -117,10 +128,9 @@ function renderHome() {
 function setCard(s, cls = '') {
   const n = s.words.length;
   const k = s.words.filter(w => known.has(w.id)).length;
-  const pct = n ? Math.round(k / n * 100) : 0;
+  const d = s.words.filter(w => doneIds.has(w.id)).length;
   let badge = '';
   if (mode === 'test' && best[s.id] != null) badge = `<span class="badge ${best[s.id] >= 80 ? 'good' : ''}">🏆 ${best[s.id]}%</span>`;
-  else if (mode === 'practice' && k) badge = `<span class="badge ${pct === 100 ? 'good' : ''}">${pct}%</span>`;
   const exams = s.exams ? s.exams.map(e => 'Kỳ ' + e.split('/')[1]).join(' · ') : '';
   return `
     <button class="set-card ${cls}" data-set="${s.id}">
@@ -130,7 +140,7 @@ function setCard(s, cls = '') {
         <div class="t">${s.title}</div>
         <div class="m">${n} từ${exams ? ' · ' + exams : ''}</div>
       </div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
+      ${progressHtml(n, d, k)}
     </button>`;
 }
 
@@ -250,12 +260,12 @@ function answer(i) {
     const limit = S.mode === 'test' ? TEST_SECONDS : 20;
     gained = 600 + Math.round(400 * Math.max(0, 1 - secs / limit)) + 100 * Math.min(S.streak - 1, 5);
     S.points += gained;
-    known.add(w.id); wrongIds.delete(w.id);
+    known.add(w.id); wrongIds.delete(w.id); doneIds.add(w.id);
     if (S.mode === 'practice') S.done.add(w.id);
     popup('+' + gained, 'var(--ok)');
   } else {
     S.streak = 0;
-    wrongIds.add(w.id);
+    wrongIds.add(w.id); known.delete(w.id); doneIds.add(w.id);
     if (S.mode === 'practice') {
       // hỏi lại từ này sau 3–5 câu
       const pos = Math.min(S.queue.length, S.idx + 3 + Math.floor(Math.random() * 3));

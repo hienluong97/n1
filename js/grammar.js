@@ -14,6 +14,7 @@ const MONDAI = {
 const PART_LABEL = { all: 'Cả đề', m5: 'Mondai 5', m6: 'Mondai 6' };
 let gPart = store.get('n1q_gpart', 'all');
 const gBest = store.get('n1q_gbest', {});   // `${testId}:${part}` -> %
+const gRes = store.get('n1q_gres', {});     // `${testId}:${no}` -> 1 (đúng) / 0 (sai), kết quả lần làm gần nhất
 let G = null;
 
 function gAnswerIndex(item) {
@@ -59,7 +60,10 @@ function renderGrammarHome() {
 function gTestCard(t) {
   const n5 = (t.m5 || []).length, n6 = (t.m6 || []).length;
   const key = `${t.id}:${gPart}`;
-  const badge = gBest[key] != null ? `<span class="badge ${gBest[key] >= 80 ? 'good' : ''}">${gBest[key]}%</span>` : '';
+  const badge = gBest[key] != null ? `<span class="badge ${gBest[key] >= 80 ? 'good' : ''}">🏆 ${gBest[key]}%</span>` : '';
+  const qs = [...(gPart !== 'm6' ? t.m5 || [] : []), ...(gPart !== 'm5' ? t.m6 || [] : [])];
+  const dn = qs.filter(q => gRes[`${t.id}:${q.no}`] != null).length;
+  const rt = qs.filter(q => gRes[`${t.id}:${q.no}`] === 1).length;
   const disabled = (gPart === 'm5' && !n5) || (gPart === 'm6' && !n6) || (!n5 && !n6);
   return `
     <button class="set-card" data-test="${esc(t.id)}" ${disabled ? 'disabled style="opacity:.45;cursor:not-allowed"' : ''}>
@@ -69,7 +73,7 @@ function gTestCard(t) {
         <div class="m">Mondai 5: ${n5} câu · Mondai 6: ${n6} câu</div>
         ${t.source ? `<div class="m">${esc(t.source)}</div>` : ''}
       </div>
-      <div class="bar"><i style="width:${gBest[key] || 0}%"></i></div>
+      ${progressHtml(qs.length, dn, rt)}
     </button>`;
 }
 
@@ -142,6 +146,7 @@ function gAnswer(i) {
   const ok = i === ci;
   G.streak = ok ? G.streak + 1 : 0;
   G.answers.push({ it, chosen: i, ok });
+  gRes[`${G.test.id}:${q.no}`] = ok ? 1 : 0; store.set('n1q_gres', gRes);
 
   const box = document.getElementById('opts');
   box.classList.add('answered');

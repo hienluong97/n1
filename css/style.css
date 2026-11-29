@@ -72,6 +72,13 @@ button { font-family: inherit; cursor: pointer; border: 0; color: inherit; backg
 .set-card .m { color: var(--muted); font-size: 13.5px; font-weight: 700; margin-top: 3px; }
 .set-card .bar { height: 5px; border-radius: 99px; background: #f5ecd2; margin-top: 12px; overflow: hidden; }
 .set-card .bar i { display: block; height: 100%; background: var(--ok); border-radius: 99px; }
+.set-card .stat2 { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.set-card .stat2 b { color: var(--text); font-weight: 900; }
+.set-card .stat2 .ok b { color: var(--ok); }
+.set-card .bar2 { position: relative; margin-top: 6px; height: 7px; }
+.set-card .bar2 i { position: absolute; left: 0; top: 0; }
+.set-card .bar2 i.d { background: #e8c770; }
+.set-card .bar2 i.r { background: var(--ok); }
 .set-card .badge { position: absolute; top: 12px; right: 12px; font-size: 12px; font-weight: 900; padding: 3px 8px; border-radius: 99px; background: #f8efd6; color: var(--muted); }
 .set-card .badge.good { background: var(--ok-soft); color: var(--ok); }
 .set-card.feature { border-color: var(--accent); border-width: 1.5px; }
