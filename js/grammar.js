@@ -146,6 +146,7 @@ function gAnswer(i) {
   const ok = i === ci;
   G.streak = ok ? G.streak + 1 : 0;
   G.answers.push({ it, chosen: i, ok });
+  sfx(ok);
   gRes[`${G.test.id}:${q.no}`] = ok ? 1 : 0; store.set('n1q_gres', gRes);
 
   const box = document.getElementById('opts');

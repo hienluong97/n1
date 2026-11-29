@@ -44,6 +44,38 @@ const typeLabel = t => `<span class="jp">${TYPE_INFO[t].jp}</span>${TYPE_INFO[t]
 // ============================================================
 let section = store.get('n1q_section', 'vocab');
 
+// ---------- Âm thanh đúng / sai (Web Audio, không cần file) ----------
+let soundOn = store.get('n1q_sound', true);
+let actx = null;
+function tone(freq, start, dur, type = 'sine', vol = 0.18) {
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, actx.currentTime + start);
+  g.gain.setValueAtTime(0.0001, actx.currentTime + start);
+  g.gain.exponentialRampToValueAtTime(vol, actx.currentTime + start + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + start + dur);
+  o.connect(g).connect(actx.destination);
+  o.start(actx.currentTime + start); o.stop(actx.currentTime + start + dur + 0.05);
+}
+function sfx(ok) {
+  if (!soundOn) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    if (ok) { tone(880, 0, 0.16); tone(1318.5, 0.09, 0.28); }               // "ting-ting"
+    else { tone(196, 0, 0.22, 'square', 0.07); tone(155.6, 0.16, 0.32, 'square', 0.07); } // "bừ-bừ"
+  } catch (e) { /* trình duyệt không hỗ trợ */ }
+}
+function bindSound() {
+  const b = document.getElementById('snd');
+  if (!b) return;
+  b.onclick = () => {
+    soundOn = !soundOn; store.set('n1q_sound', soundOn);
+    b.textContent = soundOn ? '🔊' : '🔇';
+    b.title = soundOn ? 'Tắt âm thanh đúng/sai' : 'Bật âm thanh đúng/sai';
+    if (soundOn) sfx(true);
+  };
+}
+
 function heroHtml() {
   return `
     <div class="hero">
@@ -52,6 +84,7 @@ function heroHtml() {
         <h1>N1 Quizizz</h1>
         <p>Từ vựng & ngữ pháp JLPT N1</p>
       </div>
+      <button class="icon-btn snd" id="snd" title="${soundOn ? 'Tắt' : 'Bật'} âm thanh đúng/sai">${soundOn ? '🔊' : '🔇'}</button>
     </div>`;
 }
 function tabsHtml(active) {
@@ -63,6 +96,7 @@ function tabsHtml(active) {
 }
 function bindTabs() {
   $app.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { section = b.dataset.sec; store.set('n1q_section', section); renderHome(); });
+  bindSound();
 }
 
 function renderHome() {
@@ -254,6 +288,7 @@ function answer(i) {
     else if (j === i) { b.classList.add('wrong'); b.insertAdjacentHTML('beforeend', '<span class="mark">✗</span>'); }
   });
 
+  sfx(ok);
   let gained = 0;
   if (ok) {
     S.correct++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak);

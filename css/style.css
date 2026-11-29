@@ -245,3 +245,5 @@ kbd { font-family: var(--ui); background: #f5ecd2; border: 1px solid var(--line)
   .tabs button { flex: 1; }
   .wl.g { grid-template-columns: 1fr; }
 }
+
+.hero .snd { margin-left: auto; font-size: 18px; }
